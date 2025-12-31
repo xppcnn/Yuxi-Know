@@ -11,8 +11,15 @@ from pydantic import BaseModel, Field
 from src import config, graph_base, knowledge_base
 from src.utils import logger
 
-search = TavilySearch(max_results=10)
-search.metadata = {"name": "Tavily 网页搜索"}
+search = None
+if config.enable_web_search:
+    try:
+        search = TavilySearch(max_results=10)
+        search.name = "tavily_web_search"
+        search.description = "A search engine optimized for comprehensive, accurate, and trusted results. Useful for when you need to answer questions about current events."
+    except Exception as e:
+        logger.error(f"Failed to initialize TavilySearch: {e}")
+        config.enable_web_search = False
 
 
 @tool(name_or_callable="计算器", description="可以对给定的2个数字选择进行 add, subtract, multiply, divide 运算")
@@ -204,7 +211,7 @@ def get_kb_based_tools() -> list:
             safename = retrieve_info["name"].replace(" ", "_")[:20]
 
             # 使用 StructuredTool.from_function 创建异步工具
-            tool = StructuredTool.from_function(
+            kb_tool = StructuredTool.from_function(
                 coroutine=retriever_wrapper,
                 name=safename,
                 description=description,
@@ -212,7 +219,7 @@ def get_kb_based_tools() -> list:
                 metadata=retrieve_info["metadata"] | {"tag": ["knowledgebase"]},
             )
 
-            kb_tools.append(tool)
+            kb_tools.append(kb_tool)
             # logger.debug(f"Successfully created tool {tool_id} for database {db_id}")
 
         except Exception as e:

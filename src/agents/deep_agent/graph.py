@@ -13,7 +13,7 @@ from src.agents.common.tools import search
 from .context import DeepContext
 from .prompts import DEEP_PROMPT
 
-search_tools = [search]
+search_tools = [search] if search is not None else []
 
 
 research_sub_agent = {
